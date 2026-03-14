@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Adaptive Evolution Arena</title>
+
+<style>
+
+body{
+background:#0f172a;
+color:white;
+font-family:Arial;
+text-align:center;
+}
+
+button{
+padding:10px;
+margin:5px;
+background:#2563eb;
+color:white;
+border:none;
+cursor:pointer;
+}
+
+#traits{
+margin-top:10px;
+}
+
+canvas{
+border:2px solid white;
+margin-top:20px;
+}
+
+</style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+
+<body>
+
+<h1>Adaptive Evolution Arena</h1>
+
+<h2>Create Your Species</h2>
+
+<div id="traitButtons"></div>
+
+<h3>Chosen Traits</h3>
+<div id="traits"></div>
+
+<button onclick="startSimulation()">Start Evolution</button>
+
+<h2 id="phase"></h2>
+
+<div id="battle"></div>
+
+<script>
+
+// TRAIT SYSTEM
+
+const TRAITS = {
+
+claws:{strength:3,speed:0,defense:0,intelligence:0},
+armor:{strength:0,speed:-1,defense:4,intelligence:0},
+longlegs:{strength:0,speed:4,defense:0,intelligence:0},
+camouflage:{strength:0,speed:2,defense:2,intelligence:1},
+brain:{strength:0,speed:1,defense:0,intelligence:4},
+horns:{strength:4,speed:-1,defense:2,intelligence:0},
+poison:{strength:3,speed:0,defense:1,intelligence:2},
+packhunter:{strength:3,speed:2,defense:0,intelligence:3}
+
+}
+
+// PLAYER CREATURE
+
+let creature={
+traits:[],
+strength:5,
+speed:5,
+defense:5,
+intelligence:5
+}
+
+// AI CREATURE
+
+let enemy={
+traits:[],
+strength:5,
+speed:5,
+defense:5,
+intelligence:5
+}
+
+// CREATE TRAIT BUTTONS
+
+function createTraitButtons(){
+
+let div=document.getElementById("traitButtons")
+
+for(let t in TRAITS){
+
+let b=document.createElement("button")
+
+b.innerText=t
+
+b.onclick=()=>addTrait(t)
+
+div.appendChild(b)
+
+}
+
+}
+
+createTraitButtons()
+
+function addTrait(name){
+
+creature.traits.push(name)
+
+let trait=TRAITS[name]
+
+creature.strength+=trait.strength
+creature.speed+=trait.speed
+creature.defense+=trait.defense
+creature.intelligence+=trait.intelligence
+
+renderTraits()
+
+}
+
+function renderTraits(){
+
+document.getElementById("traits").innerHTML=
+
+creature.traits.join(", ")
+
+}
+
+// SIMULATION SYSTEM
+
+let stage=0
+
+function startSimulation(){
+
+stage=1
+
+simulate()
+
+}
+
+function simulate(){
+
+if(stage==1){
+
+document.getElementById("phase").innerText="Simulation 1: Predator Survival"
+
+if(creature.speed>creature.defense)
+creature.speed+=2
+else
+creature.defense+=2
+
+}
+
+if(stage==2){
+
+document.getElementById("phase").innerText="Simulation 2: Harsh Climate"
+
+if(creature.intelligence>6)
+creature.intelligence+=2
+else
+creature.defense+=2
+
+}
+
+if(stage==3){
+
+document.getElementById("phase").innerText="Simulation 3: Food Competition"
+
+if(creature.strength>6)
+creature.strength+=2
+else
+creature.speed+=2
+
+}
+
+enemyEvolve()
+
+stage++
+
+if(stage<=3)
+setTimeout(simulate,2000)
+else
+setTimeout(finalBattle,2000)
+
+}
+
+// AI EVOLUTION
+
+function enemyEvolve(){
+
+let keys=Object.keys(TRAITS)
+
+let randomTrait=keys[Math.floor(Math.random()*keys.length)]
+
+enemy.traits.push(randomTrait)
+
+let trait=TRAITS[randomTrait]
+
+enemy.strength+=trait.strength
+enemy.speed+=trait.speed
+enemy.defense+=trait.defense
+enemy.intelligence+=trait.intelligence
+
+}
+
+// FINAL BATTLE
+
+function finalBattle(){
+
+document.getElementById("phase").innerText="Final Evolution Battle"
+
+let playerPower=
+
+creature.strength+
+creature.speed+
+creature.defense+
+creature.intelligence
+
+let enemyPower=
+
+enemy.strength+
+enemy.speed+
+enemy.defense+
+enemy.intelligence
+
+if(playerPower>enemyPower){
+
+document.getElementById("battle").innerHTML=
+"<h2>Your Species Dominated Evolution 🧬</h2>"
+
+}
+else{
+
+document.getElementById("battle").innerHTML=
+"<h2>Your Species Went Extinct ☠️</h2>"
+
+}
+
+createCreatureModels()
+
+}
+
+// 3D CREATURES
+
+function createCreatureModels(){
+
+const scene=new THREE.Scene()
+
+const camera=new THREE.PerspectiveCamera(75,400/300,0.1,1000)
+
+const renderer=new THREE.WebGLRenderer()
+
+renderer.setSize(400,300)
+
+document.body.appendChild(renderer.domElement)
+
+camera.position.z=5
+
+const playerGeometry=new THREE.BoxGeometry(1,1,1)
+
+const enemyGeometry=new THREE.BoxGeometry(1,1,1)
+
+const playerMaterial=new THREE.MeshBasicMaterial({color:0x00ff00})
+
+const enemyMaterial=new THREE.MeshBasicMaterial({color:0xff0000})
+
+const player=new THREE.Mesh(playerGeometry,playerMaterial)
+const enemy=new THREE.Mesh(enemyGeometry,enemyMaterial)
+
+player.position.x=-1.5
+enemy.position.x=1.5
+
+scene.add(player)
+scene.add(enemy)
+
+function animate(){
+
+requestAnimationFrame(animate)
+
+player.rotation.y+=0.02
+enemy.rotation.y-=0.02
+
+renderer.render(scene,camera)
+
+}
+
+animate()
+
+}
+
+// SAVE SYSTEM
+
+function saveGame(){
+
+localStorage.setItem("creature",JSON.stringify(creature))
+
+}
+
+function loadGame(){
+
+let data=localStorage.getItem("creature")
+
+if(data){
+
+creature=JSON.parse(data)
+
+renderTraits()
+
+}
+
+}
+
+</script>
+
+</body>
+</html>
